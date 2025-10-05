@@ -15,31 +15,31 @@ var COLORS: Array[Color] = [
 
 func _ready() -> void:
 	# perimeters, centers, sizes, top_lefts
-	var o = generate(5, 4, 0.27)
+	var o = generate(7, 4, 0.15)
 	var perimeters = o[0]
 	var centers    = o[1]
-	var sizes      = o[2]
+	#var sizes      = o[2]
 	var top_lefts  = o[3]
-	print("perimeters")
-	print(perimeters)
-	print("centers")
-	print(centers)
-	print("sizes")
-	print(sizes)
-	print("top_lefts")
-	print(top_lefts)
 	
-	var p1 = add_piece(Color.BLUE)
-	p1.position.x = 150
-	p1.position.y = 150
-	var p2 = add_piece(Color.RED)
-	p2.position.x = 100
-	p2.position.y = 150
+	for i in len(perimeters):
+		var per: Array = perimeters[i]
+		var ctr = centers[i]
+		#var sz = sizes[i]
+		#var tl = top_lefts[i]
+		var delta = Vector2(ctr)
+		var per2: Array[Vector2] = perimeter_to_arr(per, delta)
+		var p = add_piece(COLORS[i], per2)
+		p.position.x = ctr.x
+		p.position.y = ctr.y
+	
+	scale = Vector2(30, 30)
+	position = Vector2(100, 100)
 
-func add_piece(color: Color) -> Area2D:
+func add_piece(color: Color, points: Array[Vector2]) -> Area2D:
 	var area := Area2D.new()
 	area.set_script(areaScrRes)
 	area.fillColor = color
+	area._points = points
 	add_child(area)
 	return area
 
@@ -52,11 +52,19 @@ func manhattan_distance(a: Vector2i, b: Vector2i) -> int:
 
 func neighbors(pos: Vector2i) -> Array[Vector2i]:
 	return [
-		pos + Vector2i(1, 0),
-		pos + Vector2i(-1, 0),
-		pos + Vector2i(0, 1),
-		pos + Vector2i(0, -1),
+		pos + Vector2i( 1,  0),
+		pos + Vector2i(-1,  0),
+		pos + Vector2i( 0,  1),
+		pos + Vector2i( 0, -1),
 	]
+
+func perimeter_to_arr(per: Array, delta: Vector2) -> Array[Vector2]:
+	var arr: Array[Vector2] = []
+	for pair in per:
+		var v0 = Vector2(pair[0])
+		v0 += delta
+		arr.push_back(v0)
+	return arr
 
 func cell_perimeter(p: Vector2i) -> Array:
 	var x = p.x
@@ -67,6 +75,52 @@ func cell_perimeter(p: Vector2i) -> Array:
 		[Vector2(x + 1, y + 1), Vector2(x,     y + 1)], # bottom
 		[Vector2(x    , y + 1), Vector2(x,     y)],     # left
 	]
+
+# Helper: order perimeter segments into a continuous chain,
+# reversing segments as needed. If there are multiple disjoint loops,
+# this will start a new chain when it can't continue the current one.
+func order_segments(perimeter2: Array) -> Array:
+	var ordered: Array = []
+	if perimeter2.is_empty():
+		return ordered
+
+	# Start from the first segment
+	ordered.append(perimeter2[0])
+	var curr_end: Vector2 = ordered[0][1]
+	perimeter2.remove_at(0)
+
+	while not perimeter2.is_empty():
+		var matched := false
+
+		# Find a segment that connects to the current end
+		for i in perimeter2.size():
+			var seg = perimeter2[i]
+			var a: Vector2 = seg[0]
+			var b: Vector2 = seg[1]
+
+			if a == curr_end:
+				# Already oriented correctly
+				ordered.append(seg)
+				curr_end = b
+				perimeter2.remove_at(i)
+				matched = true
+				break
+			elif b == curr_end:
+				# Reverse this segment to connect
+				ordered.append([b, a])
+				curr_end = a
+				perimeter2.remove_at(i)
+				matched = true
+				break
+
+		if not matched:
+			# Could not continue the current chain -> start a new loop
+			var seg0 = perimeter2[0]
+			ordered.append(seg0)
+			curr_end = seg0[1]
+			perimeter2.remove_at(0)
+
+	return ordered
 
 
 func generate(w: int, h: int, density: float):
@@ -159,6 +213,8 @@ func generate(w: int, h: int, density: float):
 				island.append(nn)
 				m.set_cell(nn.x, nn.y, i + 1)
 
+	m.debug_print()
+
 	# extract islands' perimeters
 	var centers: Array[Vector2] = []
 	var sizes: Array[Vector2] = []
@@ -196,26 +252,7 @@ func generate(w: int, h: int, density: float):
 				perimeter2.append([p1, p2])
 
 		# Order points to make a continuous path
-		var perimeter3: Array = []
-		var i = 0
-		var reverse_seg = false
-		while perimeter2.size() > 0:
-			var seg = perimeter2[i]
-			if reverse_seg:
-				seg = [seg[1], seg[0]]
-			var b = seg[1]
-			perimeter3.append(seg)
-			perimeter2.remove_at(i)
-			if perimeter2.is_empty():
-				break
-			i = perimeter2.find_custom(func(s):
-				var c = s[0]
-				var d = s[1]
-				var res = (b == c or b == d)
-				if res:
-					pass#reverse_seg = (b == d) #TODO
-				return res
-			)
+		var perimeter3: Array = order_segments(perimeter2)
 
 		# Find bounding box
 		var minv = Vector2(INF, INF)

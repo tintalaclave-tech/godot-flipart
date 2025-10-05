@@ -3,13 +3,13 @@ extends Area2D
 var polygon: Polygon2D
 var collider: CollisionPolygon2D
 var fillColor: Color
+var _points: Array[Vector2]
+var boardIndex: int
 
 func _ready() -> void:
-	var points = PackedVector2Array([
-		Vector2( -150,  -50),
-		Vector2(100,   0),
-		Vector2(  0, 100),
-	])
+	#print("area._ready()")
+	#print(_points)
+	var points = PackedVector2Array(_points)
 	
 	polygon = Polygon2D.new()
 	polygon.polygon = points
