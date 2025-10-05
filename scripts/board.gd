@@ -2,10 +2,17 @@ extends Node2D
 
 var areaScrRes: Resource = load("res://scripts/area.gd")
 
+var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+var W = 6
+var H = 5
+var density = 0.15
+var SCL = 80
+
 var COLORS: Array[Color] = [
 	Color.RED,
-	Color.BLUE,
 	Color.GREEN,
+	Color.BLUE,
 	Color.YELLOW,
 	Color.MAGENTA,
 	Color.CYAN,
@@ -14,26 +21,29 @@ var COLORS: Array[Color] = [
 # https://github.com/JosePedroDias/flipart/blob/main/src/generate.mjs
 
 func _ready() -> void:
-	# perimeters, centers, sizes, top_lefts
-	var o = generate(7, 4, 0.15)
+	#rng.seed = 12345
+	var o = generate(W, H, density) # perimeters, centers, top_lefts
 	var perimeters = o[0]
 	var centers    = o[1]
-	#var sizes      = o[2]
-	var top_lefts  = o[3]
+	var top_lefts  = o[2]
 	
 	for i in len(perimeters):
+		#print("\n#", i + 1)
 		var per: Array = perimeters[i]
 		var ctr = centers[i]
-		#var sz = sizes[i]
-		#var tl = top_lefts[i]
-		var delta = Vector2(ctr)
+		var tl = top_lefts[i]
+		var delta = Vector2(tl.x-ctr.x, tl.y-ctr.y)
 		var per2: Array[Vector2] = perimeter_to_arr(per, delta)
+		#print("per2:\n", per2)
+		#print("tl:\n", tl)
+		#print("ctr:\n", ctr)
+		#print("delta:\n", delta)
 		var p = add_piece(COLORS[i], per2)
-		p.position.x = ctr.x
-		p.position.y = ctr.y
+		p.position = Vector2(ctr.x, ctr.y)
+		add_nail(ctr)
 	
-	scale = Vector2(30, 30)
-	position = Vector2(100, 100)
+	scale = Vector2(SCL, SCL)
+	position = Vector2(SCL, SCL)
 
 func add_piece(color: Color, points: Array[Vector2]) -> Area2D:
 	var area := Area2D.new()
@@ -43,9 +53,27 @@ func add_piece(color: Color, points: Array[Vector2]) -> Area2D:
 	add_child(area)
 	return area
 
+func add_nail(p: Vector2) -> void:
+	var arr = [
+		#Vector2(p.x - 0.25, p.y - 0.25),
+		#Vector2(p.x + 0.25, p.y - 0.25),
+		#Vector2(p.x + 0.25, p.y + 0.25),
+		#Vector2(p.x - 0.25, p.y + 0.25),
+	]
+	for i in 16:
+		var rad:float = PI * 2 * (i / 16.0)
+		arr.push_back(Vector2(
+			0.25 * cos(rad) + p.x,
+			0.25 * sin(rad) + p.y,
+		))
+	var poly = Polygon2D.new()
+	poly.polygon = PackedVector2Array(arr)
+	poly.color = Color(1, 1, 1, 0.66)
+	add_child(poly)	
+
 func rand_from_array(arr: Array):
 	if arr.is_empty(): return null
-	return arr[randi() % arr.size()]
+	return arr[rng.randi() % arr.size()]
 
 func manhattan_distance(a: Vector2i, b: Vector2i) -> int:
 	return abs(a.x - b.x) + abs(a.y - b.y)
@@ -123,9 +151,9 @@ func order_segments(perimeter2: Array) -> Array:
 	return ordered
 
 
-func generate(w: int, h: int, density: float):
+func generate(w: int, h: int, density_: float):
 	var m = IntGrid.new(w, h, 0)
-	var num_cells: int = floor(w * h * density)
+	var num_cells: int = floor(w * h * density_)
 	
 	var m_dist = IntGrid.new(w, h);
 	m_dist.fill(100000)
@@ -213,11 +241,10 @@ func generate(w: int, h: int, density: float):
 				island.append(nn)
 				m.set_cell(nn.x, nn.y, i + 1)
 
-	m.debug_print()
+	#m.debug_print()
 
 	# extract islands' perimeters
 	var centers: Array[Vector2] = []
-	var sizes: Array[Vector2] = []
 	var top_lefts: Array[Vector2] = []
 	var perimeters: Array = []
 
@@ -282,7 +309,6 @@ func generate(w: int, h: int, density: float):
 				break
 		center += Vector2(0.5, 0.5)
 		centers.append(center)
-		sizes.append(maxv - minv)
 
 		# Normalize center and perimeter relative to top-left corner
 		center -= minv
@@ -294,4 +320,4 @@ func generate(w: int, h: int, density: float):
 		
 		perimeters.append(perimeter4)
 
-	return [perimeters, centers, sizes, top_lefts]
+	return [perimeters, centers, top_lefts]
