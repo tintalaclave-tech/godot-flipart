@@ -1,5 +1,7 @@
 extends Node2D
 
+class_name Board
+
 var pieceScrRes: Resource = load("res://scripts/piece.gd")
 
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -8,6 +10,9 @@ var W = 10
 var H = 7
 var density = 0.2
 var SCL = 60
+
+var pieces: Array[Piece] = []
+var nails: Array[Polygon2D] = []
 
 var COLORS: Array[Color] = [
 	Color.RED,
@@ -25,13 +30,19 @@ var COLORS: Array[Color] = [
 ]
 
 func _ready() -> void:
+	setup()
+	
+func setup() -> void:
 	#rng.seed = 12345
-	var o = generate(W, H, density) # perimeters, centers, top_lefts
+	var o
+	while true:
+		o = generate(W, H, density) # perimeters, centers, top_lefts
+		if o[0].size() > 1: break
 	var perimeters = o[0]
 	var centers    = o[1]
 	var top_lefts  = o[2]
 	
-	for i in len(perimeters):
+	for i in perimeters.size():
 		#print("\n#", i + 1)
 		var per: Array = perimeters[i]
 		var ctr = centers[i]
@@ -42,22 +53,43 @@ func _ready() -> void:
 		#print("tl:\n", tl)
 		#print("ctr:\n", ctr)
 		#print("delta:\n", delta)
-		var p = add_piece(COLORS[i % len(COLORS)], per2)
+		var p = add_piece(COLORS[i % COLORS.size()], per2, i)
 		p.position = Vector2(ctr.x, ctr.y)
-		add_nail(ctr)
-	
+		var nail = add_nail(ctr)
+		pieces.push_back(p)
+		nails.push_back(nail)
 	scale = Vector2(SCL, SCL)
 	position = Vector2(SCL, SCL)
+	shuffle()
+	
+func shuffle():
+	for p in pieces:
+		p.rotStep = 1 + rand_int(3)
+		p.rotation_degrees = 90 * p.rotStep
 
-func add_piece(color: Color, points: Array[Vector2]) -> Area2D:
+func isSolved() -> bool:
+	for p in pieces:
+		if p.rotStep != 0: return false
+	return true
+
+func reset() -> void:
+	for n in nails: remove_child(n)
+	for p in pieces: remove_child(p)
+	nails = []
+	pieces = []
+	setup()
+
+func add_piece(color: Color, points: Array[Vector2], i: int) -> Area2D:
 	var piece := Area2D.new()
 	piece.set_script(pieceScrRes)
+	piece.board = self
 	piece.fillColor = color
 	piece._points = points
+	piece.boardIndex = i
 	add_child(piece)
 	return piece
 
-func add_nail(p: Vector2) -> void:
+func add_nail(p: Vector2) -> Polygon2D:
 	var arr = []
 	for i in 16:
 		var rad:float = PI * 2 * (i / 16.0)
@@ -69,10 +101,14 @@ func add_nail(p: Vector2) -> void:
 	poly.polygon = PackedVector2Array(arr)
 	poly.color = Color(0, 0, 0, 0.5)
 	add_child(poly)	
+	return poly
+
+func rand_int(n: int) -> int:
+	return floor(n * rng.randf())
 
 func rand_from_array(arr: Array):
 	if arr.is_empty(): return null
-	return arr[rng.randi() % arr.size()]
+	return arr[ rand_int( arr.size() ) ]
 
 func manhattan_distance(a: Vector2i, b: Vector2i) -> int:
 	return abs(a.x - b.x) + abs(a.y - b.y)
@@ -148,7 +184,6 @@ func order_segments(perimeter2: Array) -> Array:
 			perimeter2.remove_at(0)
 
 	return ordered
-
 
 func generate(w: int, h: int, density_: float):
 	var m = IntGrid.new(w, h, 0)

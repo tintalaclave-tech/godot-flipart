@@ -1,11 +1,15 @@
 extends Area2D
 
+class_name Piece
+
 var polygon: Polygon2D
 var collider: CollisionPolygon2D
 var fillColor: Color
 var _points: Array[Vector2]
 var boardIndex: int
 var isRotating: bool = false
+var rotStep: int = 0
+var board: Board
 
 func _ready() -> void:
 	var points = PackedVector2Array(_points)
@@ -38,8 +42,19 @@ func _ready() -> void:
 func _on_input_event(_vp: Node, ev: InputEvent, _shape_idx: int) -> void:
 	if isRotating: return
 	if ev is InputEventMouseButton and ev.pressed:
-		var angle = 90 if ev.button_index == MOUSE_BUTTON_LEFT else -90
+		var delta = 1 if ev.button_index == MOUSE_BUTTON_LEFT else -1
+		var angle = delta * 90
 		var tween = create_tween()
+		tween.set_trans(Tween.TRANS_SINE)
+		tween.set_ease(Tween.EASE_IN_OUT)
 		isRotating = true
-		tween.tween_property(self, "rotation_degrees", rotation_degrees + angle, 0.5)
-		tween.finished.connect(func(): isRotating = false)
+		tween.tween_property(self, "rotation_degrees", rotation_degrees + angle, 0.35)
+		tween.finished.connect(func():
+			isRotating = false
+			rotStep = (rotStep + delta + 4) % 4
+			#print(boardIndex, '->', rotStep)
+			var solved = board.isSolved()
+			print(solved)
+			if solved:
+				board.reset()
+		)
