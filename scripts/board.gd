@@ -1,13 +1,13 @@
 extends Node2D
 
-var areaScrRes: Resource = load("res://scripts/area.gd")
+var pieceScrRes: Resource = load("res://scripts/piece.gd")
 
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
-var W = 6
-var H = 5
-var density = 0.15
-var SCL = 80
+var W = 10
+var H = 7
+var density = 0.2
+var SCL = 60
 
 var COLORS: Array[Color] = [
 	Color.RED,
@@ -16,9 +16,13 @@ var COLORS: Array[Color] = [
 	Color.YELLOW,
 	Color.MAGENTA,
 	Color.CYAN,
+	Color.CHOCOLATE,
+	Color.CORNFLOWER_BLUE,
+	Color.DARK_SALMON,
+	Color.DARK_SLATE_BLUE,
+	Color.OLIVE,
+	Color.ORANGE_RED,
 ]
-
-# https://github.com/JosePedroDias/flipart/blob/main/src/generate.mjs
 
 func _ready() -> void:
 	#rng.seed = 12345
@@ -38,7 +42,7 @@ func _ready() -> void:
 		#print("tl:\n", tl)
 		#print("ctr:\n", ctr)
 		#print("delta:\n", delta)
-		var p = add_piece(COLORS[i], per2)
+		var p = add_piece(COLORS[i % len(COLORS)], per2)
 		p.position = Vector2(ctr.x, ctr.y)
 		add_nail(ctr)
 	
@@ -46,20 +50,15 @@ func _ready() -> void:
 	position = Vector2(SCL, SCL)
 
 func add_piece(color: Color, points: Array[Vector2]) -> Area2D:
-	var area := Area2D.new()
-	area.set_script(areaScrRes)
-	area.fillColor = color
-	area._points = points
-	add_child(area)
-	return area
+	var piece := Area2D.new()
+	piece.set_script(pieceScrRes)
+	piece.fillColor = color
+	piece._points = points
+	add_child(piece)
+	return piece
 
 func add_nail(p: Vector2) -> void:
-	var arr = [
-		#Vector2(p.x - 0.25, p.y - 0.25),
-		#Vector2(p.x + 0.25, p.y - 0.25),
-		#Vector2(p.x + 0.25, p.y + 0.25),
-		#Vector2(p.x - 0.25, p.y + 0.25),
-	]
+	var arr = []
 	for i in 16:
 		var rad:float = PI * 2 * (i / 16.0)
 		arr.push_back(Vector2(
@@ -68,7 +67,7 @@ func add_nail(p: Vector2) -> void:
 		))
 	var poly = Polygon2D.new()
 	poly.polygon = PackedVector2Array(arr)
-	poly.color = Color(1, 1, 1, 0.66)
+	poly.color = Color(0, 0, 0, 0.5)
 	add_child(poly)	
 
 func rand_from_array(arr: Array):
@@ -321,3 +320,7 @@ func generate(w: int, h: int, density_: float):
 		perimeters.append(perimeter4)
 
 	return [perimeters, centers, top_lefts]
+
+func _input(event):
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		get_tree().quit()
