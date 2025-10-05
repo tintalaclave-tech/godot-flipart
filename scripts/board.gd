@@ -32,6 +32,12 @@ var COLORS: Array[Color] = [
 func _ready() -> void:
 	setup()
 	
+	var border = Line2D.new()
+	border.set_script(load("res://scripts/border.gd"))
+	border.w = W
+	border.h = H
+	add_child(border)
+	
 func setup() -> void:
 	#rng.seed = 12345
 	var o
@@ -100,7 +106,7 @@ func add_nail(p: Vector2) -> Polygon2D:
 	var poly = Polygon2D.new()
 	poly.polygon = PackedVector2Array(arr)
 	poly.color = Color(0, 0, 0, 0.5)
-	add_child(poly)	
+	add_child(poly)
 	return poly
 
 func rand_int(n: int) -> int:
