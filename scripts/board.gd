@@ -3,6 +3,12 @@ extends Node2D
 var areaScrRes: Resource = load("res://scripts/area.gd")
 
 func _ready() -> void:
+	var grid := IntGrid.new(4, 3, 0)
+	grid.set_cell(2, 1, 42)
+	assert(grid.get_cell(2, 1) == 42)
+	assert(grid.get_cell(1, 1) == 0)
+	grid.debug_print()
+	
 	var p1 = add_piece(Color.BLUE)
 	p1.position.x = 150
 	p1.position.y = 150
