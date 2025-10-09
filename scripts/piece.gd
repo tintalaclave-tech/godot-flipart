@@ -11,32 +11,45 @@ var isRotating: bool = false
 var rotStep: int = 0
 var board: Board
 
-func _ready() -> void:
+# Constructor method to initialize the piece with all required parameters
+func initialize(board_ref: Board, fill_color: Color, points: Array[Vector2], board_index: int) -> void:
+	board = board_ref
+	fillColor = fill_color
+	_points = points
+	boardIndex = board_index
+	_setup_piece()
+
+func _setup_piece() -> void:
 	var points = PackedVector2Array(_points)
-	
+
 	var mat := CanvasItemMaterial.new()
 	#mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	mat.blend_mode = CanvasItemMaterial.BLEND_MODE_SUB
 	#mat.blend_mode = CanvasItemMaterial.BLEND_MODE_MUL
-	
+
 	polygon = Polygon2D.new()
 	polygon.polygon = points
 	polygon.color = fillColor
 	polygon.material = mat
 	add_child(polygon)
-	
+
 	var line := Line2D.new()
 	for p in _points: line.add_point(p)
 	line.add_point(_points[0])
 	line.width = 0.05
 	line.default_color = Color(0, 0, 0, 0.5) #Color.BLACK
 	add_child(line)
-	
+
 	collider = CollisionPolygon2D.new()
 	collider.polygon = points
 	add_child(collider)
-	
+
 	input_event.connect(_on_input_event)
+
+func _ready() -> void:
+	if _points.is_empty():
+		push_warning("Piece created without proper initialization. Use initialize() method instead.")
+		return
 
 # TODO: can't consume the event so multiple items can trigger rotation in the same click
 func _on_input_event(_vp: Node, ev: InputEvent, _shape_idx: int) -> void:

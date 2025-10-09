@@ -2,7 +2,7 @@ extends Node2D
 
 class_name Board
 
-var pieceScrRes: Resource = load("res://scripts/piece.gd")
+# Removed pieceScrRes as we no longer need manual script assignment
 
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
@@ -85,13 +85,9 @@ func reset() -> void:
 	pieces = []
 	setup()
 
-func add_piece(color: Color, points: Array[Vector2], i: int) -> Area2D:
-	var piece := Area2D.new()
-	piece.set_script(pieceScrRes)
-	piece.board = self
-	piece.fillColor = color
-	piece._points = points
-	piece.boardIndex = i
+func add_piece(color: Color, points: Array[Vector2], i: int) -> Piece:
+	var piece := Piece.new()
+	piece.initialize(self, color, points, i)
 	add_child(piece)
 	return piece
 
