@@ -51,10 +51,13 @@ func _ready() -> void:
 		push_warning("Piece created without proper initialization. Use initialize() method instead.")
 		return
 
-# TODO: can't consume the event so multiple items can trigger rotation in the same click
 func _on_input_event(_vp: Node, ev: InputEvent, _shape_idx: int) -> void:
 	if isRotating: return
 	if ev is InputEventMouseButton and ev.pressed:
+		# Consume the event to prevent other overlapping pieces from responding
+		# This ensures only the first piece that receives the event will rotate
+		get_viewport().set_input_as_handled()
+
 		var delta = 1 if ev.button_index == MOUSE_BUTTON_LEFT else -1
 		var angle = delta * 90
 		var tween = create_tween()
